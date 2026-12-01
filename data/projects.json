@@ -13,6 +13,36 @@
       "demo": "",
       "contribution": "Led the team, handled backend development, and implemented role-based document access.",
       "overview": ""
+    },
+    {
+      "title": "ThirdEye AI: Privacy-Preserving Computer Vision Surveillance & Digital Forensics",
+      "category": "Academic & Hackathon Projects",
+      "year": 2026,
+      "summary": "A computer vision prototype that reviews video footage and flags potential matches to a reference photo for human review.",
+      "url": "https://github.com/topu-10j/ThirdEye_AI",
+      "featured": false,
+      "image": "",
+      "attachment": "",
+      "language": "Python, OpenCV, Flask",
+      "demo": "",
+      "contribution": "",
+      "overview": "",
+      "addedAt": 1796149792159
+    },
+    {
+      "title": "Bhumi-Surokkha: Interactive Land Management & Verification System",
+      "category": "Academic & Hackathon Projects",
+      "year": 2026,
+      "summary": "An interactive map built for the Daffodil Land Tech Hackathon that lets users explore land ownership history and dispute indicators.",
+      "url": "https://github.com/topu-10j/Bhumi-Surokkha",
+      "featured": false,
+      "image": "uploads/land-3378874035.png",
+      "attachment": "",
+      "language": "JavaScript, Leaflet",
+      "demo": "",
+      "contribution": "Co-developed the prototype with team ROOTx.",
+      "overview": "",
+      "addedAt": 1796150046763
     }
   ]
 }

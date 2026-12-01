@@ -1,3 +1,4 @@
+document.getElementById('footer-year').textContent = new Date().getFullYear();
 const get = id => document.getElementById(id);
 const element = (tag, text, className) => Object.assign(document.createElement(tag), {
   textContent: text || '', className: className || ''
@@ -5,7 +6,9 @@ const element = (tag, text, className) => Object.assign(document.createElement(t
 function webUrl(value) {
   if (!value || typeof value !== 'string') return null;
   try {
-    const url = new URL(value, document.baseURI);
+    const localPreview = location.hostname === '127.0.0.1' && location.pathname.startsWith('/preview/');
+    const publicAsset = /^\/(?:uploads|assets)\//.test(value);
+    const url = new URL(localPreview && publicAsset ? value.slice(1) : value, document.baseURI);
     return ['https:', 'http:'].includes(url.protocol) ? url : null;
   } catch {
     return null;
@@ -112,6 +115,7 @@ function renderProfile(profile) {
   }
   const name = get('name').textContent;
   get('footer-name').textContent = name;
+  get('copyright-name').textContent = name;
   const words = name.trim().split(/\s+/);
   get('initials').textContent = ((words[1] || words[0])[0] || '') + (words.at(-1)[0] || '');
   document.title = name + ' · Cybersecurity Portfolio';
@@ -135,18 +139,32 @@ function renderProfile(profile) {
   for (const skill of (profile.skills || '').split(/[·\n]/).map(s => s.trim()).filter(Boolean)) {
     get('skills').append(element('li', skill));
   }
-  for (const id of ['hero-links', 'contact-links']) {
+  for (const id of ['hero-links', 'contact-links', 'footer-links']) {
     const links = get(id);
     links.replaceChildren();
     for (const link of profile.links || []) appendLink(links, link.label + ' ↗', link.url);
   }
-  if (profile.email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(profile.email)) {
-    const address = element('a', profile.email);
-    address.href = 'mailto:' + profile.email;
+  const contact = get('contact');
+  const phone = (profile.phone || '').replace(/[ ()-]/g, '');
+  if (/^\+?\d{7,15}$/.test(phone)) {
+    const link = element('a', 'Call · ' + profile.phone, 'contact-phone');
+    link.href = 'tel:' + (/^01\d{9}$/.test(phone) ? '+880' + phone.slice(1) : phone);
+    contact.append(link);
+  }
+  const whatsapp = (profile.whatsapp || '').replace(/[^\d]/g, '');
+  if (/^[1-9]\d{6,14}$/.test(whatsapp)) {
+    const link = element('a', 'WhatsApp ↗', 'whatsapp');
+    link.href = 'https://wa.me/' + whatsapp;
+    contact.append(link);
+  }
+  const email = profile.email;
+  if (email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    const address = element('a', email);
+    address.href = 'mailto:' + email;
     const copy = element('button', 'Copy email', 'button secondary');
     copy.addEventListener('click', async () => {
       try {
-        await navigator.clipboard.writeText(profile.email);
+        await navigator.clipboard.writeText(email);
         get('copy-status').textContent = 'Email copied.';
       } catch {
         get('copy-status').textContent = 'Select the email address and copy it.';
@@ -219,12 +237,41 @@ document.addEventListener('keydown', event => {
     menu.focus();
   }
 });
+const sectionLinks = Array.from(nav.querySelectorAll('a[href^="#"]'));
+const sections = sectionLinks.map(link => document.getElementById(link.hash.slice(1)));
+const header = document.querySelector('.site-header');
+let activeIndex = -1;
+let framePending = false;
+
 function markSection() {
-  const current = location.hash === '#security-work' ? '#projects' : location.hash || '#home';
-  for (const anchor of nav.querySelectorAll('a')) {
-    if (anchor.getAttribute('href') === current) anchor.setAttribute('aria-current', 'location');
-    else anchor.removeAttribute('aria-current');
+  framePending = false;
+  const marker = header.getBoundingClientRect().bottom + Math.min(100, innerHeight * .15);
+  let index = 0;
+  for (let i = 1; i < sections.length; i++) {
+    if (sections[i].getBoundingClientRect().top > marker) break;
+    index = i;
+  }
+  // The final section can be too short to reach the header before scrolling ends.
+  if (scrollY > 0 && scrollY + innerHeight >= document.documentElement.scrollHeight - 2) {
+    index = sections.length - 1;
+  }
+  if (activeIndex === index) return;
+  if (activeIndex !== -1) sectionLinks[activeIndex].removeAttribute('aria-current');
+  sectionLinks[index].setAttribute('aria-current', 'location');
+  activeIndex = index;
+  for (const link of sectionLinks) {
+    if (link !== sectionLinks[index] && link.hasAttribute('aria-current')) link.removeAttribute('aria-current');
   }
 }
-window.addEventListener('hashchange', markSection);
+function queueSectionUpdate() {
+  if (framePending) return;
+  framePending = true;
+  requestAnimationFrame(markSection);
+}
+window.addEventListener('scroll', queueSectionUpdate, {passive: true});
+for (const event of ['resize', 'pageshow', 'hashchange']) window.addEventListener(event, queueSectionUpdate);
+if ('ResizeObserver' in window) {
+  const observer = new ResizeObserver(queueSectionUpdate);
+  for (const target of [header, ...sections]) observer.observe(target);
+}
 markSection();

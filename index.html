@@ -4,12 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Md. Jahid Hasan Topu — cybersecurity portfolio, research, selected work and achievements.">
-  <meta name="theme-color" content="#0a0f1c">
+  <meta name="theme-color" content="#ffffff">
   <title>Md. Jahid Hasan Topu · Cybersecurity Portfolio</title>
-  <link rel="stylesheet" href="assets/site.css">
-  <script src="assets/main.js" defer></script>
+  <link rel="stylesheet" href="assets/site.css?v=vault1">
+  <script defer src="assets/wallpaper.js?v=vault1"></script>
+  <script src="assets/main.js?v=vault1" defer></script>
 </head>
-<body>
+<body data-theme="light"><script>
+try {
+  if (localStorage.getItem('topu-theme') === 'dark') document.body.dataset.theme = 'dark';
+} catch {}
+</script><canvas id="wallpaper" aria-hidden="true"></canvas>
   <a class="skip" href="#main">Skip to content</a>
   <header class="site-header">
     <div class="wrap bar">
@@ -22,12 +27,13 @@
         <a href="#achievements">Achievements</a>
         <a href="#about">About &amp; Contact</a>
       </nav>
+      <div class="mode" role="group" aria-label="Color theme"><button data-mode="light" aria-pressed="true">☀ Light</button><button data-mode="dark" aria-pressed="false">☾ Dark</button></div>
       <a class="button secondary nav-cv" data-cv href="assets/resume.pdf" download>Resume / CV ↓</a>
     </div>
   </header>
   <main id="main">
     <section id="home" class="hero" aria-labelledby="name">
-      <div class="ambient" aria-hidden="true"><span></span><span></span></div>
+      
       <div class="wrap hero-layout">
         <div>
           <p class="eyebrow" id="badge">Cybersecurity portfolio</p>
@@ -76,7 +82,11 @@
       </section>
     </div>
   </main>
-  <footer class="site-footer"><div class="wrap bar"><span id="footer-name">Md. Jahid Hasan Topu</span><div class="text-links"><a href="#home">Back to top ↑</a><a href="admin/">Vault</a></div></div></footer>
+  <footer class="site-footer"><div class="wrap footer-columns">
+    <div class="footer-identity"><a class="wordmark" href="#home" id="footer-name">Md. Jahid Hasan Topu</a><div class="text-links" id="footer-links"></div></div>
+    <div><h3>Explore</h3><a href="#research">Research &amp; write-ups</a><a href="#projects">Tools &amp; projects</a><a href="#achievements">Achievements</a></div>
+    <div><h3>Connect</h3><a href="#about">About &amp; contact</a><a href="assets/resume.pdf" data-cv download>Download CV</a><a href="admin/" class="vault-link"><svg aria-hidden="true" width="15" height="17" viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="8" width="12" height="9" rx="2"/><path d="M4.5 8V5a3.5 3.5 0 0 1 7 0v3M8 11v3"/></svg>Vault</a></div>
+  </div><div class="wrap footer-base"><span>© <span id="footer-year"></span> <span id="copyright-name">Md. Jahid Hasan Topu</span></span><a href="#home">Back to top ↑</a></div></footer>
   <dialog id="detail" aria-labelledby="detail-title">
     <form method="dialog"><button class="button secondary">Close ✕</button></form>
     <h2 id="detail-title"></h2>

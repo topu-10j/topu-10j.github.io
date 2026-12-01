@@ -74,9 +74,22 @@ function renderCards(id, entries, type, empty, mixed = false) {
   for (const entry of entries) {
     const {item, type: kind} = mixed ? entry : {item: entry, type};
     const card = element('article', '', 'card');
-    if (kind === 'projects' && webUrl(item.image)) {
+    
+    const picture = webUrl(item.image);
+    const attachment = webUrl(item.attachment);
+    const certificate = picture || (
+      attachment && /\.(png|jpe?g|webp|gif|avif)$/i.test(attachment.pathname)
+        ? attachment : null
+    );
+    const thumbnail = kind === 'achievements' ? certificate
+      : kind === 'projects' ? picture : null;
+    if (thumbnail) {
       const image = element('img');
-      image.src = webUrl(item.image).href;
+      
+      image.src = thumbnail.href;
+      if (kind === 'achievements') {
+        image.style.cssText = 'display:block;width:auto;max-width:100%;height:auto;max-height:120px;aspect-ratio:auto;object-fit:contain';
+      }
       image.alt = item.title + ' preview';
       image.loading = 'lazy';
       card.append(image);

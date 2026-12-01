@@ -218,8 +218,7 @@ function renderCollection(entries, type, labels, empty) {
   paginate('featured-list', featured, 3);
   const key = type === 'projects' ? 'project' : type;
   filters(key + '-filters', ['All', ...labels], category => {
-    paginate(key + '-list', rows.filter(row => !row.item.featured &&
-      (category === 'All' || row.item.category === category)), 6, empty);
+    paginate(key + '-list', rows.filter(row => (category === 'All' || row.item.category === category)), 6, empty);
   });
 }
 function renderResearch(entries) {

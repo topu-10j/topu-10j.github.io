@@ -1,0 +1,26 @@
+{
+  "brand": "Topu.",
+  "badge": "Cybersecurity portfolio",
+  "name": "Md. Jahid Hasan Topu",
+  "headline": "CSE student · Defensive Security · Web & API Security",
+  "intro": "I study computer science at Daffodil International University and explore how web applications and APIs can be made more secure.",
+  "photo": "",
+  "avatar": "https://github.com/topu-10j.png?size=640",
+  "cv": "uploads/resume.pdf",
+  "about": "I'm Topu, a CSE student at Daffodil International University. I enjoy exploring security questions and collaborating on projects. My long-term goal is to become a CISO and build a cybersecurity initiative in Bangladesh.",
+  "skills": "Web security · API security · Defensive security",
+  "email": "",
+  "pgp": "",
+  "links": [
+    {
+      "label": "GitHub",
+      "url": "https://github.com/topu-10j"
+    },
+    {
+      "label": "LinkedIn",
+      "url": "https://www.linkedin.com/in/jahid-topu/"
+    }
+  ],
+  "affiliation": "Daffodil International University",
+  "location": "Bangladesh"
+}

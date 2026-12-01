@@ -1,42 +1,230 @@
-const id = name => document.getElementById(name);
-function node(tag,text){const n=document.createElement(tag);n.textContent=text;return n}
-function link(text,url){const a=node('a',text);a.href=url;return a}
-function cards(target,rows,empty,label){
-  const box=id(target);box.replaceChildren();
-  if(!rows.length && empty)box.append(node('p',empty));
-  for(const row of rows){
-    const card=node('article','');
-    card.append(node('small',[row.year,row.category,row.language].filter(Boolean).join(' · ')),node('h3',row.title));
-    if(row.summary)card.append(node('p',row.summary));
-    if(row.issuer)card.append(node('p',row.issuer));
-    if(row.url)card.append(link(label+' ↗',row.url));
-    if(row.demo)card.append(' ',link('Live demo ↗',row.demo));
-    box.append(card);
-  }
-}
-function tabs(target,labels,select){
-  const box=id(target);
-  for(const label of labels){
-    const button=node('button',label);box.append(button);
-    button.onclick=()=>{for(const b of box.children)b.setAttribute('aria-pressed',String(b===button));select(label)};
-  }
-  box.firstChild.click();
-}
-const {research,projects,achievements,email,publicKeyUrl}=portfolio;
-cards('pinned',research.filter(x=>x.featured).slice(0,3),'','Read publication');
-tabs('rf',['All','Academic Papers','Bug Bounty Write-ups'],label=>{
- const rows=research.filter(x=>label==='All'||x.category===label);
- cards('archive',rows.slice(0,4),'No publications listed yet.','Read publication');
- id('more').hidden=rows.length<=4;
- id('more').onclick=()=>{cards('archive',rows,'','Read publication');id('more').hidden=true};
+const get = id => document.getElementById(id);
+const element = (tag, text, className) => Object.assign(document.createElement(tag), {
+  textContent: text || '', className: className || ''
 });
-cards('showcase',projects.filter(x=>x.featured).slice(0,2),'Featured work will appear here.','Source code');
-tabs('pf',['Cyber Security Tools','Academic & Hackathon Projects'],label=>cards('list',projects.filter(x=>x.category===label),'No entries in this collection yet.','Source code'));
-cards('highlights',achievements.filter(x=>x.featured).slice(0,3),'','Verify credential');
-cards('ledger',[...achievements].sort((a,b)=>b.year-a.year),'No achievements listed yet.','Verify credential');
-id('stats').textContent=[[research.length,'publications'],[projects.length,'tools & projects'],[achievements.length,'achievements']].filter(([n])=>n).map(pair=>pair.join(' ')).join(' · ');
-if(email){const b=node('button','Copy email');b.onclick=async()=>{try{await navigator.clipboard.writeText(email);b.textContent='Copied'}catch{b.textContent='Select and copy the address'}};id('contact').append(link(email,'mailto:'+email),b)}
-if(publicKeyUrl)id('contact').append(link('PGP public key',publicKeyUrl));
-const nav=document.querySelector('nav');
-id('menu').onclick=()=>id('menu').setAttribute('aria-expanded',String(nav.classList.toggle('open')));
-nav.onclick=()=>{nav.classList.remove('open');id('menu').setAttribute('aria-expanded','false')};
+function webUrl(value) {
+  if (!value || typeof value !== 'string') return null;
+  try {
+    const url = new URL(value, document.baseURI);
+    return ['https:', 'http:'].includes(url.protocol) ? url : null;
+  } catch {
+    return null;
+  }
+}
+function appendLink(parent, label, value) {
+  const url = webUrl(value);
+  if (!url) return;
+  const anchor = element('a', label);
+  anchor.href = url.href;
+  parent.append(anchor);
+}
+function filters(id, labels, update) {
+  const parent = get(id);
+  parent.replaceChildren();
+  for (const label of labels) {
+    const button = element('button', label);
+    button.setAttribute('aria-pressed', 'false');
+    button.addEventListener('click', () => {
+      for (const option of parent.children) option.setAttribute('aria-pressed', String(option === button));
+      update(label);
+    });
+    parent.append(button);
+  }
+  parent.firstElementChild?.click();
+}
+function showDetail(item, type) {
+  const dialog = get('detail');
+  get('detail-title').textContent = item.title;
+  const body = get('detail-body');
+  body.replaceChildren();
+  if (type === 'projects') {
+    if (item.overview || item.summary) body.append(element('p', item.overview || item.summary));
+    if (item.contribution) body.append(element('h3', 'My contribution'), element('p', item.contribution));
+  }
+  const file = webUrl(item.attachment) || webUrl(item.image);
+  const isImage = file && /\.(?:png|jpe?g|webp|gif|avif)$/i.test(file.pathname);
+  if (isImage) {
+    const image = element('img');
+    image.src = file.href;
+    image.alt = item.title;
+    body.append(image);
+  } else if (file?.origin === location.origin && /\.pdf$/i.test(file.pathname)) {
+    const preview = element('iframe');
+    preview.title = item.title;
+    preview.src = file.href;
+    body.append(preview);
+  }
+  const links = element('div', '', 'text-links');
+  if (file) appendLink(links, 'Open attached file ↗', file.href);
+  appendLink(links, type === 'projects' ? 'Source ↗' : 'Official record ↗', item.url);
+  appendLink(links, 'Live demo ↗', item.demo);
+  body.append(links);
+  dialog.showModal();
+}
+function renderCards(id, entries, type, empty) {
+  const parent = get(id);
+  parent.replaceChildren();
+  if (!entries.length && empty) {
+    parent.append(element(parent.localName === 'ol' ? 'li' : 'p', empty));
+    return;
+  }
+  for (const item of entries) {
+    const card = element('article', '', 'card');
+    if (type === 'projects' && webUrl(item.image)) {
+      const image = element('img');
+      image.src = webUrl(item.image).href;
+      image.alt = item.title + ' preview';
+      image.loading = 'lazy';
+      card.append(image);
+    }
+    const metadata = [item.year, item.category, item.issuer, item.language].filter(Boolean).join(' · ');
+    if (metadata) card.append(element('p', metadata, 'card-meta'));
+    card.append(element('h3', item.title));
+    if (item.summary) card.append(element('p', item.summary));
+    if (type === 'projects' && item.contribution) card.append(element('p', 'My contribution: ' + item.contribution));
+    const links = element('div', '', 'text-links');
+    if (type === 'projects' && (item.summary || item.contribution || item.overview || item.image || item.attachment)) {
+      const button = element('button', 'Overview', 'button secondary');
+      button.addEventListener('click', () => showDetail(item, type));
+      links.append(button);
+    }
+    if (type === 'achievements' && (webUrl(item.attachment) || webUrl(item.image))) {
+      const button = element('button', /certif/i.test(item.category || '') ? 'View certificate' : 'Preview attachment', 'button secondary');
+      button.addEventListener('click', () => showDetail(item, type));
+      links.append(button);
+    }
+    if (type === 'research') appendLink(links, 'Open document ↗', item.attachment);
+    const label = type === 'research' ? 'Read more' : type === 'projects' ? 'Source' :
+      /certif/i.test(item.category || '') ? 'Verify credential' : /compet|hackathon|ctf/i.test(item.category || '') ? 'View result' : 'Official record';
+    appendLink(links, label + ' ↗', item.url);
+    if (type === 'projects') appendLink(links, 'Demo ↗', item.demo);
+    if (links.childNodes.length) card.append(links);
+    if (parent.localName === 'ol') {
+      const row = element('li');
+      row.append(card);
+      parent.append(row);
+    } else parent.append(card);
+  }
+}
+function renderProfile(profile) {
+  for (const [field, id] of Object.entries({brand:'brand',name:'name',badge:'badge',headline:'headline',intro:'intro',about:'bio',affiliation:'affiliation',location:'location'})) {
+    if (typeof profile[field] === 'string') get(id).textContent = profile[field];
+  }
+  const name = get('name').textContent;
+  get('footer-name').textContent = name;
+  const words = name.trim().split(/\s+/);
+  get('initials').textContent = ((words[1] || words[0])[0] || '') + (words.at(-1)[0] || '');
+  document.title = name + ' · Cybersecurity Portfolio';
+  for (const [id, url] of [['portrait', webUrl(profile.photo) || webUrl(profile.avatar)]]) {
+    if (!url) continue;
+    const image = get(id);
+    image.alt = 'Portrait of ' + name;
+    image.addEventListener('load', () => { image.hidden = false; });
+    image.addEventListener('error', () => {
+      const fallback = webUrl(profile.avatar);
+      if (fallback && image.src !== fallback.href) image.src = fallback.href;
+      else image.hidden = true;
+    });
+    image.src = url.href;
+  }
+  for (const cv of document.querySelectorAll('[data-cv]')) {
+    const file = webUrl(profile.cv);
+    cv.hidden = !file;
+    if (file) cv.href = file.href;
+  }
+  for (const skill of (profile.skills || '').split(/[·\n]/).map(s => s.trim()).filter(Boolean)) {
+    get('skills').append(element('li', skill));
+  }
+  for (const id of ['hero-links', 'contact-links']) {
+    const links = get(id);
+    links.replaceChildren();
+    for (const link of profile.links || []) appendLink(links, link.label + ' ↗', link.url);
+  }
+  if (profile.email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(profile.email)) {
+    const address = element('a', profile.email);
+    address.href = 'mailto:' + profile.email;
+    const copy = element('button', 'Copy email', 'button secondary');
+    copy.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(profile.email);
+        get('copy-status').textContent = 'Email copied.';
+      } catch {
+        get('copy-status').textContent = 'Select the email address and copy it.';
+      }
+    });
+    get('contact').append(address, copy);
+  }
+  appendLink(get('contact'), 'PGP public key ↗', profile.pgp);
+}
+const researchCategories = ['Academic Papers', 'Bug Bounty Write-ups'];
+const projectCategories = ['Cyber Security Tools', 'Academic & Hackathon Projects'];
+function renderResearch(entries) {
+  renderCards('research-featured', entries.filter(item => item.featured).slice(0, 2), 'research');
+  filters('research-filters', ['All', ...researchCategories], category => {
+    const rows = entries.filter(item => category === 'All' || item.category === category);
+    renderCards('research-list', rows.slice(0, 4), 'research', 'No research entries to show.');
+    const more = get('show-all');
+    more.hidden = rows.length <= 4;
+    more.onclick = () => {
+      renderCards('research-list', rows, 'research');
+      more.hidden = true;
+      get('research-list').tabIndex = -1;
+      get('research-list').focus();
+    };
+  });
+}
+function renderProjects(entries) {
+  const featured = entries.filter(item => item.featured);
+  renderCards('project-featured', (featured.length ? featured : entries).slice(0, 2), 'projects');
+  filters('project-filters', ['All', ...projectCategories], category => {
+    const rows = entries.filter(item => category === 'All' || item.category === category);
+    renderCards('project-list', rows, 'projects', 'No projects in this collection yet.');
+  });
+}
+function renderAchievements(entries) {
+  const sorted = [...entries].sort((a, b) => (b.year || 0) - (a.year || 0));
+  renderCards('achievement-featured', sorted.filter(item => item.featured).slice(0, 3), 'achievements');
+  const categories = [...new Set(sorted.map(item => item.category).filter(Boolean))];
+  filters('achievement-filters', ['All', ...categories], category => {
+    renderCards('achievement-list', sorted.filter(item => category === 'All' || item.category === category), 'achievements', 'No achievements to show.');
+  });
+  get('achievement-filters').hidden = !categories.length;
+}
+async function load(name, render) {
+  try {
+    const response = await fetch('data/' + name + '.json');
+    if (!response.ok) throw Error(name);
+    render(await response.json());
+  } catch {
+    get('load-error').hidden = false;
+  }
+}
+load('profile', renderProfile);
+load('research', data => renderResearch(data.entries || []));
+load('projects', data => renderProjects(data.entries || []));
+load('achievements', data => renderAchievements(data.entries || []));
+const menu = get('menu');
+const nav = get('navigation');
+function toggleMenu(open) {
+  nav.classList.toggle('open', open);
+  menu.setAttribute('aria-expanded', String(open));
+}
+menu.addEventListener('click', () => toggleMenu(!nav.classList.contains('open')));
+nav.addEventListener('click', event => {
+  if (event.target.closest('a')) toggleMenu(false);
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && nav.classList.contains('open')) {
+    toggleMenu(false);
+    menu.focus();
+  }
+});
+function markSection() {
+  const current = location.hash === '#security-work' ? '#projects' : location.hash || '#home';
+  for (const anchor of nav.querySelectorAll('a')) {
+    if (anchor.getAttribute('href') === current) anchor.setAttribute('aria-current', 'location');
+    else anchor.removeAttribute('aria-current');
+  }
+}
+window.addEventListener('hashchange', markSection);
+markSection();

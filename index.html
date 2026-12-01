@@ -6,9 +6,9 @@
   <meta name="description" content="Md. Jahid Hasan Topu — cybersecurity portfolio, research, selected work and achievements.">
   <meta name="theme-color" content="#ffffff">
   <title>Md. Jahid Hasan Topu · Cybersecurity Portfolio</title>
-  <link rel="stylesheet" href="assets/site.css?v=vault1">
+  <link rel="stylesheet" href="assets/site.css?v=featured4">
   <script defer src="assets/wallpaper.js?v=vault1"></script>
-  <script src="assets/main.js?v=vault1" defer></script>
+  <script src="assets/main.js?v=featured4" defer></script>
 </head>
 <body data-theme="light"><script>
 try {
@@ -41,7 +41,7 @@ try {
           <p class="headline" id="headline">CSE student · Defensive Security · Web &amp; API Security</p>
           <p class="intro" id="intro">I study computer science at Daffodil International University and explore how web applications and APIs can be made more secure.</p>
           <div class="actions">
-            <a class="button primary" href="#security-work">View Security Work <span aria-hidden="true">↘</span></a>
+            <a class="button primary" href="#projects">View Security Work <span aria-hidden="true">↘</span></a>
             <a class="button secondary" data-cv href="assets/resume.pdf" download>Download CV <span aria-hidden="true">↓</span></a>
           </div>
           <div id="hero-links" class="text-links"><a href="https://github.com/topu-10j">GitHub ↗</a><a href="https://www.linkedin.com/in/jahid-topu/">LinkedIn ↗</a></div>
@@ -54,18 +54,19 @@ try {
     </section>
     <div class="wrap sections">
       <p id="load-error" role="status" hidden>Some portfolio content could not load. Refresh the page to try again.</p>
+      <section id="featured-work" class="section" aria-labelledby="featured-heading" hidden>
+        <h2 id="featured-heading">Featured</h2>
+        <div id="featured-list" class="card-grid work-grid"></div>
+      </section>
       <section id="research" class="section" aria-labelledby="research-heading">
         <h2 id="research-heading">Research &amp; write-ups</h2>
-        <div id="research-featured" class="card-grid"></div>
         <div class="filters" id="research-filters" role="group" aria-label="Filter research"></div>
-        <div id="research-list" class="card-grid"></div>
-        <button class="button secondary more" id="show-all" hidden>Show all research</button>
+        <div id="research-list" class="card-grid work-grid"></div>
       </section>
       <section id="projects" class="section" aria-labelledby="projects-heading">
         <h2 id="projects-heading">Tools &amp; projects</h2>
-        <div id="security-work" tabindex="-1"><div class="card-grid" id="project-featured"></div></div>
         <div class="filters" id="project-filters" role="group" aria-label="Filter projects"></div>
-        <div class="card-grid" id="project-list"></div>
+        <div class="card-grid work-grid" id="project-list"></div>
       </section>
       <section id="achievements" class="section" aria-labelledby="achievements-heading">
         <h2 id="achievements-heading">Achievements</h2>

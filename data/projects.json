@@ -1,3 +1,18 @@
 {
-  "entries": []
+  "entries": [
+    {
+      "title": "TrustGate AI",
+      "category": "Cyber Security Tools",
+      "year": 2026,
+      "summary": "A team-built AI chat prototype that checks document permissions before using internal files in an answer and masks sensitive information in prompts.",
+      "url": "https://github.com/topu-10j/TrustGate-Ai",
+      "featured": true,
+      "image": "uploads/trustgate-7cca9f3612.png",
+      "attachment": "",
+      "language": "Node.js, Python, PostgreSQL",
+      "demo": "",
+      "contribution": "Led the team, handled backend development, and implemented role-based document access.",
+      "overview": ""
+    }
+  ]
 }

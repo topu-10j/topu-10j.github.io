@@ -40,7 +40,7 @@ function showDetail(item, type) {
   get('detail-title').textContent = item.title;
   const body = get('detail-body');
   body.replaceChildren();
-  if (type === 'projects') {
+  if (type === 'projects' || type === 'research') {
     if (item.overview || item.summary) body.append(element('p', item.overview || item.summary));
     if (item.contribution) body.append(element('h3', 'My contribution'), element('p', item.contribution));
   }
@@ -64,43 +64,49 @@ function showDetail(item, type) {
   body.append(links);
   dialog.showModal();
 }
-function renderCards(id, entries, type, empty) {
+function renderCards(id, entries, type, empty, mixed = false) {
   const parent = get(id);
   parent.replaceChildren();
   if (!entries.length && empty) {
     parent.append(element(parent.localName === 'ol' ? 'li' : 'p', empty));
     return;
   }
-  for (const item of entries) {
+  for (const entry of entries) {
+    const {item, type: kind} = mixed ? entry : {item: entry, type};
     const card = element('article', '', 'card');
-    if (type === 'projects' && webUrl(item.image)) {
+    if (kind === 'projects' && webUrl(item.image)) {
       const image = element('img');
       image.src = webUrl(item.image).href;
       image.alt = item.title + ' preview';
       image.loading = 'lazy';
       card.append(image);
     }
-    const metadata = [item.year, item.category, item.issuer, item.language].filter(Boolean).join(' · ');
+    const metadata = [id === 'featured-list' && (kind === 'research' ? 'Research' : 'Project'), item.year, item.category, item.issuer, item.language].filter(Boolean).join(' · ');
     if (metadata) card.append(element('p', metadata, 'card-meta'));
     card.append(element('h3', item.title));
     if (item.summary) card.append(element('p', item.summary));
-    if (type === 'projects' && item.contribution) card.append(element('p', 'My contribution: ' + item.contribution));
+    if (kind === 'projects' && item.contribution) card.append(element('p', 'My contribution: ' + item.contribution));
     const links = element('div', '', 'text-links');
-    if (type === 'projects' && (item.summary || item.contribution || item.overview || item.image || item.attachment)) {
+    if (kind === 'projects' && (item.summary || item.contribution || item.overview || item.image || item.attachment)) {
       const button = element('button', 'Overview', 'button secondary');
-      button.addEventListener('click', () => showDetail(item, type));
+      button.addEventListener('click', () => showDetail(item, kind));
       links.append(button);
     }
-    if (type === 'achievements' && (webUrl(item.attachment) || webUrl(item.image))) {
+    if (kind === 'achievements' && (webUrl(item.attachment) || webUrl(item.image))) {
       const button = element('button', /certif/i.test(item.category || '') ? 'View certificate' : 'Preview attachment', 'button secondary');
-      button.addEventListener('click', () => showDetail(item, type));
+      button.addEventListener('click', () => showDetail(item, kind));
       links.append(button);
     }
-    if (type === 'research') appendLink(links, 'Open document ↗', item.attachment);
-    const label = type === 'research' ? 'Read more' : type === 'projects' ? 'Source' :
+    if (kind === 'research' && item.summary) {
+      const overview = element('button', 'Overview', 'button secondary');
+      overview.addEventListener('click', () => showDetail(item, kind));
+      links.append(overview);
+    }
+    if (kind === 'research') appendLink(links, 'Open document ↗', item.attachment);
+    const label = kind === 'research' ? 'Read more' : kind === 'projects' ? 'Source' :
       /certif/i.test(item.category || '') ? 'Verify credential' : /compet|hackathon|ctf/i.test(item.category || '') ? 'View result' : 'Official record';
     appendLink(links, label + ' ↗', item.url);
-    if (type === 'projects') appendLink(links, 'Demo ↗', item.demo);
+    if (kind === 'projects') appendLink(links, 'Demo ↗', item.demo);
     if (links.childNodes.length) card.append(links);
     if (parent.localName === 'ol') {
       const row = element('li');
@@ -176,35 +182,58 @@ function renderProfile(profile) {
 }
 const researchCategories = ['Academic Papers', 'Bug Bounty Write-ups'];
 const projectCategories = ['Cyber Security Tools', 'Academic & Hackathon Projects'];
-function renderResearch(entries) {
-  renderCards('research-featured', entries.filter(item => item.featured).slice(0, 2), 'research');
-  filters('research-filters', ['All', ...researchCategories], category => {
-    const rows = entries.filter(item => category === 'All' || item.category === category);
-    renderCards('research-list', rows.slice(0, 4), 'research', 'No research entries to show.');
-    const more = get('show-all');
-    more.hidden = rows.length <= 4;
-    more.onclick = () => {
-      renderCards('research-list', rows, 'research');
-      more.hidden = true;
-      get('research-list').tabIndex = -1;
-      get('research-list').focus();
-    };
+const featuredGroups = {research: [], projects: []};
+function compareNewest(a, b) {
+  return (b.item.addedAt || 0) - (a.item.addedAt || 0) || a.ordinal - b.ordinal;
+}
+function stack(entries, type) {
+  return entries.slice().reverse().map((item, ordinal) => ({item, type, ordinal})).sort(compareNewest);
+}
+function paginate(id, rows, count, empty) {
+  const grid = get(id);
+  let button = get(id + '-more');
+  if (!button) {
+    button = element('button', 'Show more', 'button secondary more');
+    button.id = id + '-more';
+    button.setAttribute('aria-controls', id);
+    grid.after(button);
+  }
+  let visible = count;
+  function draw(moveFocus = false) {
+    renderCards(id, rows.slice(0, visible), '', empty, true);
+    button.hidden = visible >= rows.length;
+    if (moveFocus) {
+      const first = grid.children[visible - count];
+      if (first) { first.tabIndex = -1; first.focus(); }
+    }
+  }
+  button.onclick = () => { visible += count; draw(true); };
+  draw();
+}
+function renderCollection(entries, type, labels, empty) {
+  const rows = stack(entries, type);
+  featuredGroups[type] = rows.filter(row => row.item.featured);
+  const featured = [...featuredGroups.research, ...featuredGroups.projects].sort(compareNewest);
+  get('featured-work').hidden = !featured.length;
+  paginate('featured-list', featured, 3);
+  const key = type === 'projects' ? 'project' : type;
+  filters(key + '-filters', ['All', ...labels], category => {
+    paginate(key + '-list', rows.filter(row => !row.item.featured &&
+      (category === 'All' || row.item.category === category)), 6, empty);
   });
+}
+function renderResearch(entries) {
+  renderCollection(entries, 'research', researchCategories, 'No research entries to show.');
 }
 function renderProjects(entries) {
-  const featured = entries.filter(item => item.featured);
-  renderCards('project-featured', (featured.length ? featured : entries).slice(0, 2), 'projects');
-  filters('project-filters', ['All', ...projectCategories], category => {
-    const rows = entries.filter(item => category === 'All' || item.category === category);
-    renderCards('project-list', rows, 'projects', 'No projects in this collection yet.');
-  });
+  renderCollection(entries, 'projects', projectCategories, 'No projects in this collection yet.');
 }
 function renderAchievements(entries) {
-  const sorted = [...entries].sort((a, b) => (b.year || 0) - (a.year || 0));
-  renderCards('achievement-featured', sorted.filter(item => item.featured).slice(0, 3), 'achievements');
-  const categories = [...new Set(sorted.map(item => item.category).filter(Boolean))];
+  const rows = stack(entries, 'achievements');
+  renderCards('achievement-featured', rows.filter(row => row.item.featured).slice(0, 3).map(row => row.item), 'achievements');
+  const categories = [...new Set(rows.map(row => row.item.category).filter(Boolean))];
   filters('achievement-filters', ['All', ...categories], category => {
-    renderCards('achievement-list', sorted.filter(item => category === 'All' || item.category === category), 'achievements', 'No achievements to show.');
+    paginate('achievement-list', rows.filter(row => category === 'All' || row.item.category === category), 10, 'No achievements to show.');
   });
   get('achievement-filters').hidden = !categories.length;
 }
